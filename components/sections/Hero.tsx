@@ -57,7 +57,7 @@ export default function Hero() {
         <div
           ref={anchor}
           data-portrait-anchor
-          className="absolute inset-x-0 bottom-0 mx-auto aspect-[1000/1214] h-[68svh] max-w-[96vw] origin-bottom max-md:bottom-[37svh] max-md:h-auto max-md:w-[78vw]"
+          className="absolute inset-x-0 bottom-0 mx-auto aspect-[1000/1214] h-[60svh] max-w-[96vw] origin-bottom xl:h-[68svh] tall:bottom-[37svh] tall:h-auto tall:w-[min(78vw,40svh)]"
         >
           {fluid === 'off' && <Image src="/vicky.png" alt="Portrait of Vignesh S" fill priority sizes="(min-width: 768px) 40vw, 92vw" className="object-contain object-bottom" />}
           {fluid !== 'off' && <span className="sr-only">Portrait of Vignesh S, rendered in a live fluid simulation</span>}
@@ -78,7 +78,7 @@ export default function Hero() {
         </div>
 
         {/* Giant kinetic name */}
-        <div ref={name} className="pointer-events-none absolute inset-x-0 top-[10%] flex justify-center mix-blend-difference max-md:top-[12%]">
+        <div ref={name} className="pointer-events-none absolute inset-x-0 top-[10%] flex justify-center mix-blend-difference tall:top-[12%]">
           <h1 className="text-white">
             <span className="sr-only">
               {profile.name} — {profile.tagline}
@@ -94,7 +94,7 @@ export default function Hero() {
         </div>
 
         {/* Bottom copy */}
-        <div ref={copy} className="wrap absolute inset-x-0 bottom-24 grid gap-6 sm:bottom-28 md:grid-cols-[1fr_auto_1fr] md:items-end">
+        <div ref={copy} className="wrap absolute inset-x-0 bottom-24 grid gap-6 sm:bottom-28 wide:grid-cols-[1fr_auto_1fr] wide:items-end">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={started ? { opacity: 1, y: 0 } : {}}
@@ -118,16 +118,16 @@ export default function Hero() {
             </div>
           </motion.div>
 
-          <div className="hidden md:block" />
+          <div className="hidden wide:block" />
 
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={started ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.9, delay: 0.7, ease: [0.2, 0.9, 0.2, 1] }}
-            className="flex flex-col gap-4 md:items-end md:text-right"
+            className="flex flex-col gap-4 wide:items-end wide:text-right"
           >
             <Roles />
-            <ul className="hidden gap-2 md:flex" aria-label="Social links">
+            <ul className="hidden gap-2 wide:flex" aria-label="Social links">
               {socials.map((s) => (
                 <li key={s.label}>
                   <a
@@ -146,7 +146,7 @@ export default function Hero() {
         </div>
 
         {fluid === 'on' && (
-          <p data-hero-cue className="label pointer-events-none absolute left-1/2 top-9 hidden -translate-x-1/2 lg:block">
+          <p data-hero-cue className="label pointer-events-none absolute left-1/2 top-9 hidden -translate-x-1/2 wide:lg:block">
             move to stir · click to splash
           </p>
         )}

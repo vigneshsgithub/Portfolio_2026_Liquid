@@ -26,7 +26,13 @@ const config: Config = {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
-      screens: { xs: '400px', '3xl': '1920px' },
+      screens: {
+        xs: '400px',
+        '3xl': '1920px',
+        // Layout by screen *shape*: side-by-side hero only on landscape screens ≥ 768px.
+        wide: { raw: '(min-width: 768px) and (min-aspect-ratio: 21/20)' },
+        tall: { raw: '(max-width: 767px), (max-aspect-ratio: 21/20)' },
+      },
       borderRadius: { '4xl': '2rem' },
     },
   },

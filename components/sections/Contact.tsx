@@ -38,9 +38,9 @@ export default function Contact() {
 
         <div className="mt-14 flex flex-col items-center gap-8">
           <Magnetic strength={0.25}>
-            <button ref={copyBtn} type="button" onClick={copy} data-cursor="Copy" className="pane group relative flex items-center gap-4 rounded-full px-6 py-4 sm:px-8 sm:py-5">
-              <span className="text-lg font-semibold tracking-tight sm:text-3xl">{profile.email}</span>
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-bg text-sm transition-transform group-hover:rotate-12" aria-hidden>
+            <button ref={copyBtn} type="button" onClick={copy} data-cursor="Copy" className="pane group relative flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-full px-4 py-3 xs:px-6 xs:py-4 sm:gap-4 sm:px-8 sm:py-5">
+              <span className="min-w-0 break-all text-[15px] font-semibold tracking-tight xs:text-lg sm:text-3xl">{profile.email}</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fg text-bg text-sm transition-transform group-hover:rotate-12 sm:h-10 sm:w-10" aria-hidden>
                 {copied ? '✓' : '⧉'}
               </span>
               <span className="sr-only">{copied ? 'Copied' : 'Copy email address'}</span>

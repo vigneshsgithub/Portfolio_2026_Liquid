@@ -98,9 +98,9 @@ export default function BeeHub() {
   return (
     <section id="beehub" aria-labelledby="beehub-title" className="section">
       <div className="wrap">
-        <div className="grid gap-4 md:grid-cols-4 md:grid-rows-[auto_auto_auto]">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {/* Title tile */}
-          <div className="pane relative overflow-hidden rounded-4xl p-8 md:col-span-2 md:row-span-2 sm:p-10">
+          <div className="pane relative overflow-hidden rounded-4xl p-8 sm:col-span-2 sm:p-10 lg:row-span-2">
             <p className="label">(03) Case study</p>
             <h2 id="beehub-title" className="title mt-6">
               Bee<span className="iris-text">hub</span>
@@ -128,7 +128,7 @@ export default function BeeHub() {
                 setOpen(m);
               }}
               data-cursor="Open"
-              className={`pane spot group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-4xl p-6 text-left ${idx >= 4 ? 'md:col-span-2' : ''}`}
+              className={`pane spot group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-4xl p-6 text-left ${idx >= 4 ? 'lg:col-span-2' : ''}`}
               whileHover={{ y: -4 }}
               transition={{ type: 'spring', stiffness: 300, damping: 26 }}
             >
@@ -141,7 +141,7 @@ export default function BeeHub() {
               <div className="my-6">
                 <Mini name={m.name} />
               </div>
-              <motion.h3 layoutId={`mod-title-${m.name}`} className="font-kinetic text-3xl uppercase leading-none" style={{ fontVariationSettings: "'wght' 800, 'wdth' 75" }}>
+              <motion.h3 layoutId={`mod-title-${m.name}`} className="font-kinetic text-2xl uppercase leading-none xl:text-3xl" style={{ fontVariationSettings: "'wght' 800, 'wdth' 75" }}>
                 {m.name}
               </motion.h3>
             </motion.button>

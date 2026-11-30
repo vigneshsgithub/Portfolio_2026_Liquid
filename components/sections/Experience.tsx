@@ -14,7 +14,9 @@ export default function Experience() {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Stacking only on large screens: on phones/tablets cards can be taller than
+    // the viewport, and a pinned card would hide its own bottom under the next one.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(min-width: 1024px)').matches) return;
     const ctx = gsap.context(() => {
       const cards = gsap.utils.toArray<HTMLElement>('[data-card]');
       cards.forEach((card, i) => {
@@ -67,7 +69,7 @@ export default function Experience() {
 
         <ol className="relative">
           {cards.map((c, i) => (
-            <li key={c.key} data-card className="sticky mb-[12vh] last:mb-0" style={{ top: `calc(12vh + ${i * 26}px)` }}>
+            <li key={c.key} data-card className="mb-6 last:mb-0 lg:sticky lg:mb-[12vh] lg:[top:var(--top)]" style={{ ['--top' as string]: `calc(12vh + ${i * 26}px)` }}>
               <article data-inner className={`pane relative origin-top overflow-hidden rounded-4xl !bg-card bg-gradient-to-br ${c.tone} to-transparent p-7 will-change-transform sm:p-12`}>
                 <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
                   <div>

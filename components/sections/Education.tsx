@@ -25,7 +25,7 @@ export default function Education() {
 
   return (
     <section id="education" aria-labelledby="edu-title" className="section overflow-hidden">
-      <div className="wrap grid items-center gap-14 lg:grid-cols-2">
+      <div className="wrap grid items-center gap-14 xl:grid-cols-2">
         <div>
           <p className="label mb-4">(07) Education & certifications</p>
           <h2 id="edu-title" className="title">

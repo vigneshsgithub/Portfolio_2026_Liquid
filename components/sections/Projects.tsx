@@ -49,7 +49,7 @@ export default function Projects() {
                   {...(p.href ? { href: p.href, target: '_blank', rel: 'noopener noreferrer' } : {})}
                   onPointerEnter={() => (setHover(i), sfx.hover())}
                   data-cursor={p.href ? 'Open' : 'View'}
-                  className="group grid gap-6 py-10 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-10 sm:py-14"
+                  className="group grid gap-6 py-10 sm:py-14 lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-10"
                 >
                   <span className="label">0{i + 1}</span>
                   <div>
@@ -64,7 +64,7 @@ export default function Projects() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.cover} alt="" loading="lazy" className="mt-6 aspect-[16/10] w-full rounded-3xl object-cover [@media(pointer:fine)]:hidden" />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                     {p.stack.map((s) => (
                       <span key={s} className="pill">
                         {s}
