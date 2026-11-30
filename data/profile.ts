@@ -48,7 +48,7 @@ export const profile = {
   whatsapp: 'https://wa.me/919360792298',
   linkedin: 'https://www.linkedin.com/in/vignesh-s-2b137825a/',
   linkedinDisplay: 'linkedin.com/in/vignesh-s',
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://vignesh-s.vercel.app',
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://my-portfolio-liquid.vercel.app',
   roles: ['Frontend Developer', 'React & Next.js Engineer', 'AI-Native Builder', 'Delivery Lead'],
   languages: ['English', 'Tamil'],
   interests: ['Coding challenges', 'Chess', 'Badminton', 'Fitness'],

@@ -14,7 +14,7 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
-Deploy: import the repo in Vercel (no configuration needed). Optionally set `NEXT_PUBLIC_SITE_URL` to the final domain for canonical URLs, the sitemap and Open Graph tags.
+Deploy: import the repo in Vercel (no configuration needed). Live at https://my-portfolio-liquid.vercel.app. Set `NEXT_PUBLIC_SITE_URL` if you move to a custom domain for canonical URLs, the sitemap and Open Graph tags.
 
 ## Editing content
 
