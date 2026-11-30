@@ -1,11 +1,11 @@
 'use client';
 /**
- * Tiny global store (no dependency) shared by the DOM UI and the WebGL scenes.
- *  - loadProgress : 0…1 asset progress reported by the hero canvas
- *  - portraitReady: particles are sampled and on the GPU
- *  - introStarted : preloader finished → hero intro may play
- *  - heroTextReady: scan line done → name/title type in
- *  - reveal       : ASCII → photo reveal toggle in the hero
+ * Tiny global store shared by the DOM UI and the fluid engine.
+ *  - loadProgress / portraitReady : preloader gating
+ *  - introStarted                 : preloader done → hero intro plays
+ *  - fluid                        : 'on' when the WebGL2 fluid runs, 'off' → static fallbacks
+ *  - sound                        : UI sounds toggle (off by default)
+ *  - palette                      : ⌘K command palette open
  */
 import { useSyncExternalStore } from 'react';
 
@@ -13,12 +13,12 @@ type State = {
   loadProgress: number;
   portraitReady: boolean;
   introStarted: boolean;
-  heroTextReady: boolean;
-  reveal: boolean;
-  webgl: 'unknown' | 'yes' | 'no';
+  fluid: 'pending' | 'on' | 'off';
+  sound: boolean;
+  palette: boolean;
 };
 
-let state: State = { loadProgress: 0, portraitReady: false, introStarted: false, heroTextReady: false, reveal: false, webgl: 'unknown' };
+let state: State = { loadProgress: 0, portraitReady: false, introStarted: false, fluid: 'pending', sound: false, palette: false };
 const listeners = new Set<() => void>();
 
 export const store = {

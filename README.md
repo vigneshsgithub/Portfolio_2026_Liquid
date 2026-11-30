@@ -1,82 +1,66 @@
-# Vignesh S — Portfolio
+# Vignesh S — Portfolio v2 "Liquid"
 
-A warm, cinematic, editorial portfolio ("Still Loading" theme). The hero is a live **ASCII-art portrait**, rendered by a custom WebGL shader from a cut-out photo.
+A light-first, highly interactive portfolio. A real-time WebGL2 fluid simulation runs behind the whole site, and the hero portrait is rendered inside it, so it ripples and refracts as you stir the page.
 
-**Stack:** Next.js 14 (App Router), TypeScript, Tailwind CSS, raw WebGL + GLSL (hero), React Three Fiber + drei (section scenes), GSAP + ScrollTrigger, Lenis, Framer Motion.
+Previous version (ASCII portrait, "Still Loading"): https://portfolio-2026-mu-dusky.vercel.app · [repo](https://github.com/vigneshsgithub/Portfolio_2026)
+
+**Stack:** Next.js 14 (App Router), TypeScript, Tailwind CSS, raw WebGL2 + GLSL (fluid), matter-js (physics), GSAP + ScrollTrigger, Lenis, Framer Motion.
 
 ## Setup
 
 ```bash
 npm i
 npm run dev        # http://localhost:3000
-```
-
-Production:
-
-```bash
 npm run build && npm start
 ```
 
-Deploy: push to GitHub and import the repo in Vercel (no config needed). Set `NEXT_PUBLIC_SITE_URL` to your final domain (for example `https://vignesh.dev`) so canonical URLs, the sitemap, Open Graph and JSON-LD use it. It defaults to `https://vignesh-s.vercel.app`.
+Deploy: import the repo in Vercel (no configuration needed). Optionally set `NEXT_PUBLIC_SITE_URL` to the final domain for canonical URLs, the sitemap and Open Graph tags.
 
 ## Editing content
 
-All copy lives in **`data/profile.ts`**: name, contact, roles, experience, BeeHub modules, tech stack, AI tools, projects, credentials and interests. Change text there; no component edits are needed.
+All copy lives in **`data/profile.ts`**: profile, experience, BeeHub modules, tech stack, AI toolkit, projects, credentials and interests.
 
-## Assets (in `/public`)
+## Interactions
 
-| File | Used for |
+| Where | What |
 | --- | --- |
-| `vicky.png` | The hero portrait: a transparent cut-out of the centre figure of the "Still Loading" poster, extracted with macOS Vision subject-lift. It is the ASCII source, the "Reveal photo" image, the no-WebGL fallback and the Open Graph image. |
-| `projects/*.svg` | Illustrative project covers. Replace them with real screenshots (16:10) and update `cover` in `data/profile.ts`. |
-
-To use a different photo, replace `public/vicky.png` with any transparent PNG of yourself (portrait orientation works best). The layout adapts to its aspect ratio.
+| Everywhere | Move to stir the ink and click to splash; scrolling drags the fluid |
+| Hero | Portrait refracts in the fluid; the giant name swells toward the cursor (variable font) |
+| Dock | macOS-style magnification, active-section dot, scroll progress, theme / sound / ⌘K |
+| ⌘K / Ctrl+K | Command menu: jump to sections, copy email, call, WhatsApp, LinkedIn, open projects. **T** = theme, **S** = sound |
+| About | Words light up as you scroll; stats roll like odometers |
+| Experience | Stacked sticky cards that deal like a deck |
+| BeeHub | Animated bento tiles; click to expand into a detail view (shared-element morph) |
+| Stack | Physics playground (matter-js): drag, throw, Shake, Zero-G, Reset |
+| AI workflow | Run the spec → agent → review → test → ship pipeline; drag the tool rows |
+| Projects | A preview card follows the cursor over each row |
+| Credentials | Swipeable card deck |
+| Beyond code | Move a chess knight, serve a shuttle, hold to lift reps |
+| Contact | Kinetic "LET'S TALK"; copying the email makes an ink splash |
 
 ## Architecture
 
 ```
-app/                  layout (fonts, metadata, JSON-LD), page, sitemap, robots, opengraph-image
+app/                    layout (fonts, theme bootstrap, metadata, JSON-LD), page, sitemap, robots, OG image
 components/
-  ascii/              AsciiPortrait (raw WebGL hero)
-  three/              TechSphere, ChessKnight, BeyondObject, SceneCanvas
-  sections/           Hero, About, Experience, BeeHub, TechStack, AiToolkit, Projects, Education, BeyondCode, Contact
-  layout/             Navbar, ScrollProgress, AmbientBackground, Footer
-  ui/                 Preloader, Cursor, Magnetic, Marquee, SectionHeader, TiltCard, DistortImage, Icons
+  fluid/FluidCanvas     fixed WebGL2 canvas: input → splats, portrait compositing, theme sync
+  kinetic/              KineticText (variable-font letters), Odometer
+  layout/               Dock, Footer
+  sections/             Hero, About, Experience, BeeHub, TechStack, AiWorkflow, Projects, Education, BeyondCode, Contact
+  ui/                   Preloader, Cursor, CommandPalette, Magnetic, Icons
 lib/
-  animations/         gsap setup, Lenis smooth scroll, split text, reveal helpers
-  hooks/              useInView, useNear, useReducedMotion
-  store.ts            tiny global store (loading → intro → hero text, reveal toggle)
-  heroState.ts        mutable per-frame state shared by DOM and WebGL (scroll, pointer, explode)
-shaders/              commented GLSL: ascii (hero), distort (project cards)
-data/profile.ts       all content
+  fluid/                Fluid (simulation driver), shaders (commented GLSL), bus (splash from anywhere)
+  animations/           GSAP setup, Lenis smooth scroll, reveal helpers
+  store.ts, sound.ts, theme.ts, hooks/
+data/profile.ts         all content
 ```
 
-## How the hero works
+### Fluid simulation
 
-`components/ascii/AsciiPortrait.tsx` draws one fullscreen quad with `shaders/ascii.frag`:
+`lib/fluid/Fluid.ts` implements a stable-fluids solver on half-float framebuffers. Each frame runs curl, vorticity confinement, divergence, a Jacobi pressure solve, gradient subtraction, then advects velocity and dye. The display pass composites the background, then the portrait (UV-offset by the local velocity, with an RGB split that grows with flow speed), then the dye: ink on paper in light mode, glow in dark mode. The portrait follows the DOM element `[data-portrait-anchor]`, so GSAP can animate it like any element.
 
-1. The screen is split into a grid of cells. Each cell samples `vicky.png` at its centre, maps the brightness (contrast-stretched for skin tones) onto a 17-step glyph ramp ` .,:;~=+*!?xoO#%@`, and draws that glyph from a canvas-generated atlas, tinted with the photo's own colour.
-2. **Intro:** after the preloader, every cell flickers through random ember glyphs and "decodes" into its real glyph at its own moment. Then the giant `VIGNESH S` title scrambles in.
-3. **Hover lens:** a spring-animated circle around the cursor peels the ASCII away to show the real photo, edged by a ring of scrambling glyphs.
-4. **Click / tap / "Shockwave":** a ring travels outward, bending the grid and lighting glyphs, including a sparse ring over empty space.
-5. **"Reveal photo":** opens the lens over the whole figure.
-6. **Scroll:** each column melts downward at its own speed, like rain.
-7. **Aura:** sparse twinkling dots hug the silhouette.
+## Performance and accessibility
 
-Typography and composition: Bricolage Grotesque for display, Instrument Serif italics for accents, JetBrains Mono for details. The layout is poster-style, with the figure centre-right and the title overlapping its base.
-
-## Performance notes
-
-- The hero uses no three.js: it is a single quad with two textures. three.js loads only for the section scenes, through `next/dynamic` (`ssr: false`), when they come within one viewport.
-- Every canvas switches to `frameloop="never"` when off-screen or when the tab is hidden.
-- The ambient background and the contact particle field use Canvas2D, not extra WebGL contexts.
-- The project-card distortion is about 80 lines of raw WebGL, created on first hover only and never on touch devices.
-
-To measure: `npm run build && npm start`, then run Lighthouse in Chrome DevTools (desktop and mobile presets).
-
-## Accessibility
-
-- Semantic landmarks and a skip link. Every interactive element is a real `<a>` or `<button>` with a visible focus ring.
-- The tech sphere labels are focusable buttons with tooltips. The sphere rotates with the arrow keys, and the full stack is also shown as a plain list.
-- `prefers-reduced-motion` turns off Lenis, the ASCII animation (the portrait draws once, already resolved), the marquees, the custom cursor, the grain and the split-text, and replaces them with simple fades.
-- Animated text keeps its full content in `aria-label` or screen-reader-only copy.
+- The hero needs no three.js. matter-js loads only when the playground comes into view, and the fluid pauses when the tab is hidden.
+- With `prefers-reduced-motion`, or without WebGL2, the site shows a static portrait and simple fades, and skips the fluid, physics and kinetic motion.
+- Every toy and control is a real button; the command menu and dialogs have keyboard support and focus handling; animated text keeps its full content for screen readers.

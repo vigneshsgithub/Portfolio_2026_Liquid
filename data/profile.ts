@@ -191,6 +191,15 @@ export const projects: Project[] = [
     featured: true,
   },
   {
+    slug: 'portfolio-v1',
+    name: 'Portfolio v1 — Still Loading',
+    description:
+      'The first version of this portfolio: my photo as live ASCII art drawn by a custom WebGL shader, with a decode-in intro, a hover lens that reveals the real photo and click shockwaves, in a warm editorial theme. Built with AI coding agents.',
+    stack: ['Next.js', 'WebGL / GLSL', 'GSAP'],
+    href: 'https://portfolio-2026-mu-dusky.vercel.app',
+    cover: '/projects/portfolio-v1.jpg',
+  },
+  {
     slug: 'ecommerce',
     name: 'E-Commerce Website',
     description: 'An e-commerce website built with core web technologies.',

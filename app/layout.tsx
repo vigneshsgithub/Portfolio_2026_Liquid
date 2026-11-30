@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Anybody, DM_Mono, Inter_Tight } from 'next/font/google';
 import './globals.css';
 import { profile } from '@/data/profile';
 
-const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-display', display: 'swap' });
-const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-serif', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono', display: 'swap' });
+const kinetic = Anybody({ subsets: ['latin'], axes: ['wdth'], variable: '--font-kinetic', display: 'swap' });
+const sans = Inter_Tight({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const mono = DM_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });
 
 const description =
   'Vignesh S — Frontend Developer in Chennai. Core developer and delivery lead of BeeHub, an in-house HRMS at Remitbee built with React and Next.js. AI-native builder.';
@@ -33,8 +33,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0A0807',
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F4F3EE' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A0A0D' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -58,8 +60,13 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${kinetic.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`,
+          }}
+        />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body>{children}</body>

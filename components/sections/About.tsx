@@ -1,83 +1,81 @@
 'use client';
-/** About — split-text heading (via SectionHeader), bio fade-up, count-up stats strip. */
+/**
+ * About — a large paragraph whose words light up one by one as you scroll
+ * (scrubbed), key phrases in iridescent ink; stats roll in like odometers.
+ */
 import { useEffect, useRef } from 'react';
 import { about, profile } from '@/data/profile';
-import SectionHeader from '@/components/ui/SectionHeader';
-import { countUp, fadeIn, splitReveal } from '@/lib/animations/reveal';
+import { gsap } from '@/lib/animations/gsap';
+import Odometer from '@/components/kinetic/Odometer';
+
+const TEXT =
+  'Frontend developer at Remitbee, a fintech company in Chennai. I’m the core developer and delivery lead of [BeeHub] — an in-house HRMS we built from scratch that fully replaced a third-party provider. I own its frontend architecture and component library, run our sprints, and work [AI-native] — agents draft, I verify through review and testing.';
 
 export default function About() {
-  const bio = useRef<HTMLDivElement>(null);
-  const quote = useRef<HTMLParagraphElement>(null);
-  const stats = useRef<(HTMLSpanElement | null)[]>([]);
-  const panel = useRef<HTMLDivElement>(null);
+  const para = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    const undo = [
-      splitReveal(quote.current!, { stagger: 0.012 }),
-      fadeIn(bio.current!.querySelectorAll('p'), bio.current!),
-      fadeIn(panel.current!, panel.current!, 40),
-      ...about.stats.map((s, i) => countUp(stats.current[i]!, s.value, { prefix: s.prefix, suffix: s.suffix })),
-    ];
-    return () => undo.forEach((u) => u());
+    const words = para.current!.querySelectorAll('[data-w]');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set(words, { opacity: 1 });
+      return;
+    }
+    const t = gsap.fromTo(
+      words,
+      { opacity: 0.12 },
+      { opacity: 1, stagger: 0.08, ease: 'none', scrollTrigger: { trigger: para.current, start: 'top 80%', end: 'bottom 45%', scrub: true } },
+    );
+    return () => {
+      t.scrollTrigger?.kill();
+      t.kill();
+    };
   }, []);
+
+  // Split into words; [phrase] marks highlighted words.
+  const parts = TEXT.split(/(\[[^\]]+\])/).flatMap((chunk) =>
+    chunk.startsWith('[') ? [{ t: chunk.slice(1, -1), hi: true }] : chunk.split(/\s+/).filter(Boolean).map((t) => ({ t, hi: false })),
+  );
 
   return (
     <section id="about" aria-labelledby="about-title" className="section">
-      <div className="container-x">
-        <SectionHeader id="about-title" index="01" eyebrow="About" title="Builder. Lead. *AI-native.*" />
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
-          <div>
-            <p ref={quote} className="font-display text-2xl font-medium leading-snug text-ink sm:text-3xl lg:text-4xl [perspective:600px]">
-              {about.heading}
-            </p>
-            <div ref={bio} className="mt-8 space-y-5 text-base leading-relaxed text-ink-muted sm:text-lg">
-              {about.bio.map((p) => (
-                <p key={p.slice(0, 20)}>{p}</p>
-              ))}
-            </div>
-          </div>
-
-          <div ref={panel} className="glass neon-border relative h-fit rounded-2xl p-6 font-mono text-sm sm:p-8">
-            <div className="mb-6 flex items-center justify-between text-[11px] uppercase tracking-widest text-ink-dim">
-              <span>profile.json</span>
-              <span className="flex gap-1.5" aria-hidden>
-                <i className="h-2 w-2 rounded-full bg-mint/70" />
-                <i className="h-2 w-2 rounded-full bg-amber/80" />
-                <i className="h-2 w-2 rounded-full bg-ember/80" />
-              </span>
-            </div>
-            <dl className="space-y-3">
-              {[
-                ['name', profile.name],
-                ['role', profile.title],
-                ['base', profile.location],
-                ['languages', profile.languages.join(', ')],
-                ['interests', profile.interests.join(', ')],
-              ].map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[96px_1fr] gap-3">
-                  <dt className="text-amber-soft">{k}:</dt>
-                  <dd className="text-ink">&quot;{v}&quot;</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+      <div className="wrap">
+        <div className="mb-14 flex items-end justify-between gap-6">
+          <h2 id="about-title" className="label">
+            (01) About
+          </h2>
+          <p className="label hidden sm:block">{profile.languages.join(' · ')}</p>
         </div>
 
-        <ul className="mt-16 grid grid-cols-1 divide-y divide-white/10 border-y border-white/10 sm:mt-24 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {about.stats.map((s, i) => (
-            <li key={s.label} className="flex flex-col gap-2 px-2 py-8 sm:px-8 sm:py-10">
-              <span ref={(el) => {
-                  stats.current[i] = el;
-                }} className="font-display text-5xl font-bold text-gradient sm:text-6xl">
+        <p ref={para} className="max-w-[22ch] text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] sm:max-w-none sm:text-5xl lg:text-[4.2rem]" aria-label={TEXT.replace(/[[\]]/g, '')}>
+          {parts.map((p, i) => (
+            <span key={i} aria-hidden>
+              <span data-w className={`inline-block ${p.hi ? 'iris-text' : ''}`}>
+                {p.t}
+              </span>{' '}
+            </span>
+          ))}
+        </p>
+
+        <ul className="mt-24 grid gap-4 sm:grid-cols-3">
+          {about.stats.map((s) => (
+            <li key={s.label} className="pane spot relative overflow-hidden rounded-4xl p-7" onPointerMove={spot}>
+              <p className="font-kinetic text-7xl leading-none sm:text-8xl" style={{ fontVariationSettings: "'wght' 850, 'wdth' 75" }}>
                 {s.prefix}
-                {s.value}
-                {s.suffix}
-              </span>
-              <span className="font-mono text-xs uppercase tracking-widest text-ink-muted">{s.label}</span>
+                <Odometer value={s.value} />
+                <span className="text-4xl text-muted sm:text-5xl">{s.suffix}</span>
+              </p>
+              <p className="label mt-6">{s.label}</p>
             </li>
           ))}
         </ul>
       </div>
     </section>
   );
+}
+
+/** Feed pointer position to the .spot radial highlight. */
+export function spot(e: React.PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--sx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--sy', `${e.clientY - r.top}px`);
 }

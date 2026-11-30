@@ -1,85 +1,98 @@
 'use client';
 /**
- * Projects — large 3D-tilt cards with a WebGL image-distortion hover.
- * Checkmate Arena also hosts a slowly rotating low-poly 3D knight.
+ * Projects — big editorial rows. Hovering a row summons a preview card that
+ * follows the cursor and leans with its velocity; the title letters roll.
+ * On touch screens the cover is shown inline instead.
  */
-import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import { projects, type Project } from '@/data/profile';
-import SectionHeader from '@/components/ui/SectionHeader';
-import TiltCard from '@/components/ui/TiltCard';
-import DistortImage from '@/components/ui/DistortImage';
-import Magnetic from '@/components/ui/Magnetic';
-import { ArrowIcon } from '@/components/ui/Icons';
-import { useNear } from '@/lib/hooks/useNear';
-import { hasWebGL } from '@/lib/device';
-import { fadeIn } from '@/lib/animations/reveal';
-
-const ChessKnight = dynamic(() => import('@/components/three/ChessKnight'), { ssr: false });
-
-function ProjectCard({ p, index }: { p: Project; index: number }) {
-  const visual = useRef<HTMLDivElement>(null);
-  const near = useNear(visual);
-  const [gl, setGl] = useState(false);
-  useEffect(() => setGl(hasWebGL() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches), []);
-
-  return (
-    <TiltCard
-      as="article"
-      max={5}
-      className={`glass neon-border group relative grid overflow-hidden rounded-3xl ${p.featured ? 'lg:grid-cols-[1.35fr_1fr]' : 'lg:grid-cols-[1fr_1.35fr]'}`}
-      aria-labelledby={`proj-${p.slug}`}
-    >
-      <div ref={visual} className={`relative aspect-[16/10] overflow-hidden ${p.featured ? '' : 'lg:order-2'}`} data-cursor>
-        <DistortImage src={p.cover} alt={`${p.name} — illustrative cover`} hoverRef={visual} />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/80 via-transparent to-transparent" />
-        {p.slug === 'checkmate-arena' && near && gl && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-[60%]" aria-hidden>
-            <ChessKnight />
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col justify-center gap-5 p-6 sm:p-10">
-        <p className="font-mono text-xs uppercase tracking-widest text-ember">
-          Project 0{index + 1} {p.featured && <span className="ml-2 rounded-full bg-mint/15 px-2 py-0.5 text-mint">Featured</span>}
-        </p>
-        <h3 id={`proj-${p.slug}`} className="font-display text-3xl font-bold text-ink sm:text-4xl lg:text-5xl [transform:translateZ(30px)]">
-          {p.name}
-        </h3>
-        <p className="max-w-md text-ink-muted [transform:translateZ(20px)]">{p.description}</p>
-        <ul className="flex flex-wrap gap-2" aria-label="Highlights">
-          {p.stack.map((s) => (
-            <li key={s} className="chip">
-              {s}
-            </li>
-          ))}
-        </ul>
-        {p.href && (
-          <div className="pt-2">
-            <Magnetic>
-              <a href={p.href} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                Live Demo <ArrowIcon />
-                <span className="sr-only">(opens {p.name} in a new tab)</span>
-              </a>
-            </Magnetic>
-          </div>
-        )}
-      </div>
-    </TiltCard>
-  );
-}
+import { projects } from '@/data/profile';
+import { gsap } from '@/lib/animations/gsap';
+import { sfx } from '@/lib/sound';
 
 export default function Projects() {
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => fadeIn(list.current!.children, list.current!, 60), []);
+  const preview = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = preview.current!;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const x = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'power3.out' });
+    const y = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'power3.out' });
+    const r = gsap.quickTo(el, 'rotate', { duration: 0.8, ease: 'power3.out' });
+    let lx = 0;
+    const move = (e: PointerEvent) => {
+      x(e.clientX);
+      y(e.clientY);
+      r(Math.max(-14, Math.min(14, (e.clientX - lx) * 0.6)));
+      lx = e.clientX;
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => window.removeEventListener('pointermove', move);
+  }, []);
+
   return (
-    <section id="projects" aria-labelledby="projects-title" className="section">
-      <div className="container-x">
-        <SectionHeader id="projects-title" index="06" eyebrow="Projects" title="Selected *projects.*" />
-        <div ref={list} className="space-y-10 sm:space-y-14">
+    <section id="projects" aria-labelledby="proj-title" className="section">
+      <div className="wrap">
+        <div className="mb-12 flex items-end justify-between gap-6">
+          <h2 id="proj-title" className="title">
+            Sel<span className="iris-text">ected</span>
+          </h2>
+          <p className="label hidden sm:block">(06) Projects</p>
+        </div>
+
+        <ul className="border-t border-fg/15" onPointerLeave={() => setHover(null)}>
+          {projects.map((p, i) => {
+            const Row = p.href ? 'a' : 'div';
+            return (
+              <li key={p.slug} className="border-b border-fg/15">
+                <Row
+                  {...(p.href ? { href: p.href, target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  onPointerEnter={() => (setHover(i), sfx.hover())}
+                  data-cursor={p.href ? 'Open' : 'View'}
+                  className="group grid gap-6 py-10 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-10 sm:py-14"
+                >
+                  <span className="label">0{i + 1}</span>
+                  <div>
+                    <h3 className="relative overflow-hidden font-kinetic text-5xl uppercase leading-[0.95] sm:text-7xl lg:text-8xl" style={{ fontVariationSettings: "'wght' 850, 'wdth' 72" }}>
+                      <span className="block transition-transform duration-500 [transition-timing-function:cubic-bezier(.7,0,.2,1)] group-hover:-translate-y-full">{p.name}</span>
+                      <span aria-hidden className="iris-text absolute inset-x-0 top-full block transition-transform duration-500 [transition-timing-function:cubic-bezier(.7,0,.2,1)] group-hover:-translate-y-full">
+                        {p.name}
+                      </span>
+                    </h3>
+                    <p className="mt-4 max-w-xl text-muted">{p.description}</p>
+                    {/* Inline cover on touch screens */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.cover} alt="" loading="lazy" className="mt-6 aspect-[16/10] w-full rounded-3xl object-cover [@media(pointer:fine)]:hidden" />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    {p.stack.map((s) => (
+                      <span key={s} className="pill">
+                        {s}
+                      </span>
+                    ))}
+                    {p.href && (
+                      <span className="grid h-12 w-12 place-items-center rounded-full bg-fg text-bg transition-transform duration-300 group-hover:rotate-45" aria-hidden>
+                        ↗
+                      </span>
+                    )}
+                    {p.href && <span className="sr-only">Live demo, opens in a new tab</span>}
+                  </div>
+                </Row>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Cursor-following preview (fine pointers) */}
+      <div ref={preview} aria-hidden className="pointer-events-none fixed left-0 top-0 z-40 hidden [@media(pointer:fine)]:block">
+        <div
+          className="-translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-3xl shadow-2xl transition-[transform,opacity] duration-500 [transition-timing-function:cubic-bezier(.2,.9,.2,1)]"
+          style={{ width: 380, transform: `translate(-50%,-50%) scale(${hover === null ? 0.6 : 1})`, opacity: hover === null ? 0 : 1 }}
+        >
           {projects.map((p, i) => (
-            <ProjectCard key={p.slug} p={p} index={i} />
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={p.slug} src={p.cover} alt="" className={`aspect-[16/10] w-full object-cover ${hover === i ? 'block' : 'hidden'}`} />
           ))}
         </div>
       </div>

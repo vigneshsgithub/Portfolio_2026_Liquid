@@ -1,268 +1,187 @@
 'use client';
 /**
- * BeeHub case study — pinned horizontal scroll (desktop ≥ 768px).
- * One panel per module; each has a floating CSS-3D glass dashboard mockup
- * that rotates as its panel travels across the viewport (GSAP
- * containerAnimation). On mobile / reduced motion it becomes a vertical
- * stack with a gentle tilt-in instead.
- *
- * The mockups are deliberately abstract (bars, rows, nodes) — no invented
- * numbers or screenshots of the real product.
+ * BeeHub — interactive bento grid. Each module tile has a living mini-UI
+ * (animated, abstract — no invented numbers), a cursor spotlight, and opens
+ * into a full detail view with a shared-element morph (Framer layoutId).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { beehub } from '@/data/profile';
-import { gsap } from '@/lib/animations/gsap';
+import { spot } from './About';
+import { sfx } from '@/lib/sound';
 
-type ModKey = 'Onboarding' | 'Employee Mgmt' | 'Attendance' | 'Leave' | 'Payroll Integration' | 'Reporting';
+type Mod = (typeof beehub.modules)[number];
 
-function Mockup({ name }: { name: ModKey }) {
-  const bar = 'rounded bg-white/10';
+function Mini({ name }: { name: string }) {
+  const bar = 'rounded-full bg-fg/10';
   switch (name) {
     case 'Onboarding':
       return (
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-1 items-center gap-2">
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] ${i < 2 ? 'border-ember bg-ember/20 text-ember' : 'border-white/20 text-ink-dim'}`}>{i + 1}</span>
-                {i < 3 && <span className={`h-px flex-1 ${i < 1 ? 'bg-ember' : 'bg-white/15'}`} />}
-              </div>
-            ))}
-          </div>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="space-y-1.5">
-              <div className={`${bar} h-2 w-20`} />
-              <div className={`h-8 rounded-md border ${i === 1 ? 'border-mint/60' : 'border-white/10'} bg-white/[0.03]`} />
-              {i === 1 && <div className="h-1.5 w-28 rounded bg-mint/50" />}
+        <div className="flex items-center gap-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-1 items-center gap-2">
+              <motion.span
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-fg/20 text-[10px] font-semibold"
+                animate={{ backgroundColor: ['rgba(51,85,255,0)', 'rgba(51,85,255,1)', 'rgba(51,85,255,1)'], color: ['#888', '#fff', '#fff'] }}
+                transition={{ duration: 4, times: [0, 0.1 + i * 0.2, 1], repeat: Infinity }}
+              >
+                {i + 1}
+              </motion.span>
+              {i < 3 && <span className="h-px flex-1 bg-fg/15" />}
             </div>
           ))}
-          <div className="ml-auto h-8 w-24 rounded-full bg-ember/80" />
         </div>
       );
     case 'Employee Mgmt':
       return (
-        <div className="space-y-2">
-          <div className="mb-3 flex gap-2">
-            <div className="h-8 flex-1 rounded-md border border-white/10 bg-white/[0.03]" />
-            <div className="h-8 w-20 rounded-md bg-amber/60" />
-          </div>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className={`flex items-center gap-3 rounded-md px-2 py-2 ${i === 1 ? 'bg-ember/10 ring-1 ring-ember/40' : 'bg-white/[0.02]'}`}>
-              <span className="h-7 w-7 rounded-full bg-gradient-to-br from-ember/60 to-amber/60" />
-              <div className={`${bar} h-2 w-24`} />
-              <div className={`${bar} ml-auto h-2 w-12`} />
-              <span className="h-4 w-10 rounded-full bg-ember/30" />
-            </div>
+        <div className="space-y-1.5">
+          {[0, 1, 2].map((i) => (
+            <motion.div key={i} className="flex items-center gap-2 rounded-lg px-2 py-1.5" animate={{ backgroundColor: ['rgba(139,61,255,0)', 'rgba(139,61,255,.14)', 'rgba(139,61,255,0)'] }} transition={{ duration: 3, delay: i, repeat: Infinity }}>
+              <span className="h-5 w-5 rounded-full iris-bg" />
+              <span className={`${bar} h-2 w-20`} />
+              <span className={`${bar} ml-auto h-2 w-8`} />
+            </motion.div>
           ))}
         </div>
       );
     case 'Attendance':
       return (
-        <div>
-          <div className="mb-3 flex justify-between">
-            <div className={`${bar} h-2.5 w-24`} />
-            <div className="flex gap-1">
-              <span className="h-5 w-5 rounded bg-white/10" />
-              <span className="h-5 w-5 rounded bg-white/10" />
-            </div>
-          </div>
-          <div className="grid grid-cols-7 gap-1.5">
-            {Array.from({ length: 35 }).map((_, i) => (
-              <span
-                key={i}
-                className={`aspect-square rounded ${[5, 6, 12, 13, 19, 20, 26, 27, 33, 34].includes(i) ? 'bg-white/[0.03]' : i === 16 ? 'bg-mint/60' : i % 9 === 3 ? 'bg-amber/50' : 'bg-ember/35'}`}
-              />
-            ))}
-          </div>
+        <div className="grid grid-cols-7 gap-1">
+          {Array.from({ length: 21 }).map((_, i) => (
+            <motion.span key={i} className="aspect-square rounded-[4px] bg-fg/10" animate={{ backgroundColor: ['rgba(14,14,16,.08)', i % 5 === 3 ? '#FF4FD8' : '#3355FF', 'rgba(14,14,16,.08)'] }} transition={{ duration: 3.5, delay: (i % 7) * 0.12 + Math.floor(i / 7) * 0.4, repeat: Infinity }} />
+          ))}
         </div>
       );
     case 'Leave':
       return (
-        <div className="space-y-4">
-          {[78, 45, 60].map((w, i) => (
-            <div key={i} className="space-y-1.5">
-              <div className="flex justify-between">
-                <div className={`${bar} h-2 w-16`} />
-                <div className={`${bar} h-2 w-8`} />
-              </div>
-              <div className="h-2 rounded-full bg-white/5">
-                <div className={`h-full rounded-full ${i === 0 ? 'bg-ember' : i === 1 ? 'bg-amber' : 'bg-mint/80'}`} style={{ width: `${w}%` }} />
-              </div>
+        <div className="space-y-3">
+          {['#3355FF', '#8B3DFF', '#C8F031'].map((c, i) => (
+            <div key={c} className="h-2 rounded-full bg-fg/10">
+              <motion.div className="h-full rounded-full" style={{ background: c }} animate={{ width: ['10%', `${55 + i * 15}%`, '10%'] }} transition={{ duration: 4, delay: i * 0.3, repeat: Infinity, ease: 'easeInOut' }} />
             </div>
           ))}
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-            <div className={`${bar} mb-2 h-2 w-28`} />
-            <div className={`${bar} mb-3 h-2 w-40`} />
-            <div className="flex gap-2">
-              <span className="h-7 flex-1 rounded-full bg-ember/70" />
-              <span className="h-7 flex-1 rounded-full border border-white/15" />
-            </div>
-          </div>
         </div>
       );
     case 'Payroll Integration':
       return (
-        <div className="relative flex h-[200px] items-center justify-between px-2">
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 300 200" aria-hidden preserveAspectRatio="none">
-            <path d="M60 100 C120 40, 180 40, 240 100" stroke="#FF5A1F" strokeOpacity=".6" fill="none" strokeDasharray="4 6">
-              <animate attributeName="stroke-dashoffset" from="20" to="0" dur="1s" repeatCount="indefinite" />
-            </path>
-            <path d="M60 100 C120 160, 180 160, 240 100" stroke="#FFB000" strokeOpacity=".7" fill="none" strokeDasharray="4 6">
-              <animate attributeName="stroke-dashoffset" from="0" to="20" dur="1.2s" repeatCount="indefinite" />
-            </path>
-          </svg>
-          {['BeeHub', 'REST API', 'Payroll'].map((n, i) => (
-            <div key={n} className={`relative grid h-16 w-16 place-items-center rounded-xl border font-mono text-[9px] uppercase ${i === 1 ? 'border-amber/70 bg-amber/20 text-amber-soft' : 'border-ember/60 bg-ember/10 text-ember'}`}>
+        <div className="relative flex items-center justify-between">
+          {['BeeHub', 'API', 'Payroll'].map((n) => (
+            <span key={n} className="z-10 rounded-lg border border-fg/15 bg-card px-2 py-1 font-mono text-[10px] uppercase">
               {n}
-            </div>
+            </span>
           ))}
+          <div className="absolute inset-x-8 top-1/2 h-px bg-fg/15" />
+          <motion.span className="absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-violet" animate={{ left: ['12%', '88%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
         </div>
       );
-    case 'Reporting':
+    default:
       return (
-        <div>
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="rounded-md bg-white/[0.03] p-2">
-                <div className={`${bar} mb-2 h-1.5 w-10`} />
-                <div className={`h-3 w-14 rounded ${i === 0 ? 'bg-ember/60' : i === 1 ? 'bg-amber/60' : 'bg-mint/50'}`} />
-              </div>
-            ))}
-          </div>
-          <div className="flex h-32 items-end gap-2">
-            {[40, 65, 50, 85, 60, 95, 75].map((h, i) => (
-              <div key={i} className="flex-1 rounded-t bg-gradient-to-t from-amber/40 to-ember/80" style={{ height: `${h}%` }} />
-            ))}
-          </div>
+        <div className="flex h-16 items-end gap-1.5">
+          {[40, 70, 50, 90, 60, 100, 75].map((h, i) => (
+            <motion.span key={i} className="flex-1 rounded-t-md iris-bg" animate={{ height: [`${h * 0.4}%`, `${h}%`, `${h * 0.4}%`] }} transition={{ duration: 2.6, delay: i * 0.12, repeat: Infinity }} />
+          ))}
         </div>
       );
   }
 }
 
 export default function BeeHub() {
-  const root = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<Mod | null>(null);
 
   useEffect(() => {
-    const mm = gsap.matchMedia();
-    mm.add(
-      { desktop: '(min-width: 768px) and (prefers-reduced-motion: no-preference)', mobile: '(max-width: 767px) and (prefers-reduced-motion: no-preference)' },
-      (c) => {
-        const { desktop } = c.conditions as { desktop: boolean; mobile: boolean };
-        if (desktop) {
-          const el = track.current!;
-          const distance = () => el.scrollWidth - window.innerWidth;
-          const scroll = gsap.to(el, {
-            x: () => -distance(),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: root.current,
-              pin: true,
-              scrub: 0.8,
-              start: 'top top',
-              end: () => `+=${distance()}`,
-              invalidateOnRefresh: true,
-              anticipatePin: 1,
-            },
-          });
-          gsap.to('[data-progress]', {
-            scaleX: 1,
-            ease: 'none',
-            scrollTrigger: { trigger: root.current, start: 'top top', end: () => `+=${distance()}`, scrub: true },
-          });
-          // Each mockup rotates as its panel crosses the screen.
-          gsap.utils.toArray<HTMLElement>('[data-mock]').forEach((m) => {
-            gsap.fromTo(
-              m,
-              { rotateY: -32, rotateX: 10, z: -80 },
-              {
-                rotateY: 28,
-                rotateX: -6,
-                z: 0,
-                ease: 'none',
-                scrollTrigger: { trigger: m, containerAnimation: scroll, start: 'left right', end: 'right left', scrub: true },
-              },
-            );
-          });
-        } else {
-          gsap.utils.toArray<HTMLElement>('[data-mock]').forEach((m) => {
-            gsap.fromTo(m, { rotateX: 25, rotateY: -12, opacity: 0.2 }, { rotateX: 0, rotateY: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: m, start: 'top 95%', end: 'top 45%', scrub: true } });
-          });
-        }
-      },
-    );
-    return () => mm.revert();
-  }, []);
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open]);
 
   return (
-    <section id="beehub" ref={root} aria-labelledby="beehub-title" className="relative overflow-hidden md:h-[100svh]">
-      <div ref={track} className="flex flex-col md:h-full md:w-max md:flex-row md:items-center">
-        {/* Intro panel */}
-        <div className="flex w-full shrink-0 flex-col justify-center px-5 py-24 sm:px-8 md:h-full md:w-[52vw] md:px-12 md:py-0 lg:pl-[max(3rem,calc((100vw-1400px)/2+3rem))]">
-          <p className="eyebrow mb-4 flex items-center gap-3">
-            <span className="text-ink-dim">Ch.03</span>
-            <span className="h-px w-8 bg-ember/60" aria-hidden />
-            Case study
-          </p>
-          <h2 id="beehub-title" className="h-section">
-            Bee<span className="text-gradient">Hub</span>
-            <span className="mt-4 block text-2xl font-semibold tracking-tight text-ink-muted sm:text-3xl">
-              An HRMS, <span className="accent">built from scratch.</span>
-            </span>
-          </h2>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-muted sm:text-lg">{beehub.intro}</p>
-          <ul className="mt-8 flex max-w-lg flex-wrap gap-2">
-            {beehub.pillars.map((p) => (
-              <li key={p} className="chip border-ember/30 text-ember">
-                {p}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-10 hidden items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-dim md:flex" aria-hidden>
-            Scroll <span className="h-px w-12 bg-ink-dim" /> modules
-          </p>
-        </div>
+    <section id="beehub" aria-labelledby="beehub-title" className="section">
+      <div className="wrap">
+        <div className="grid gap-4 md:grid-cols-4 md:grid-rows-[auto_auto_auto]">
+          {/* Title tile */}
+          <div className="pane relative overflow-hidden rounded-4xl p-8 md:col-span-2 md:row-span-2 sm:p-10">
+            <p className="label">(03) Case study</p>
+            <h2 id="beehub-title" className="title mt-6">
+              Bee<span className="iris-text">hub</span>
+            </h2>
+            <p className="mt-6 max-w-md text-lg font-medium leading-snug">{beehub.intro}</p>
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {beehub.pillars.map((p) => (
+                <li key={p} className="pill !text-fg">
+                  {p}
+                </li>
+              ))}
+            </ul>
+            <p className="label mt-10">click a module →</p>
+            <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full iris-bg opacity-30 blur-3xl" />
+          </div>
 
-        {/* Module panels */}
-        {beehub.modules.map((m, i) => (
-          <article
-            key={m.name}
-            aria-label={`BeeHub module: ${m.name}`}
-            className="flex w-full shrink-0 flex-col items-center justify-center gap-8 px-5 pb-20 sm:px-8 md:h-full md:w-[62vw] md:flex-row md:gap-10 md:px-10 md:pb-0 lg:w-[52vw]"
-          >
-            <div className="w-full max-w-sm md:w-[42%]">
-              <p className="font-mono text-xs uppercase tracking-widest text-ember">
-                {m.code} <span className="text-ink-dim">/ 0{beehub.modules.length}</span>
-              </p>
-              <h3 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">{m.name}</h3>
-              <p className="mt-4 text-ink-muted">{m.blurb}</p>
-              <p className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-amber-soft">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber" aria-hidden /> {m.pillar}
-              </p>
-            </div>
-            <div className="w-full max-w-md [perspective:1200px] md:w-[58%]" aria-hidden>
-              <div data-mock className="glass neon-border relative rounded-2xl p-5 [transform-style:preserve-3d] will-change-transform">
-                <div className="mb-4 flex items-center gap-2 border-b border-white/5 pb-3">
-                  <span className="h-2 w-2 rounded-full bg-mint/70" />
-                  <span className="h-2 w-2 rounded-full bg-amber/70" />
-                  <span className="h-2 w-2 rounded-full bg-ember/70" />
-                  <span className="ml-3 font-mono text-[10px] uppercase tracking-widest text-ink-dim">beehub / {m.name.toLowerCase()}</span>
-                </div>
-                <div className="[transform:translateZ(30px)]">
-                  <Mockup name={m.name as ModKey} />
-                </div>
-                <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-white/[0.07] via-transparent to-transparent" />
-                <div className="pointer-events-none absolute -bottom-10 left-1/2 h-10 w-3/4 -translate-x-1/2 rounded-full bg-ember/20 blur-2xl" />
+          {beehub.modules.map((m, idx) => (
+            <motion.button
+              key={m.name}
+              layoutId={`mod-${m.name}`}
+              type="button"
+              onPointerMove={spot}
+              onClick={() => {
+                sfx.pop();
+                setOpen(m);
+              }}
+              data-cursor="Open"
+              className={`pane spot group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-4xl p-6 text-left ${idx >= 4 ? 'md:col-span-2' : ''}`}
+              whileHover={{ y: -4 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+            >
+              <div className="flex items-start justify-between">
+                <span className="label">{m.code}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-fg/15 transition-transform duration-300 group-hover:rotate-45" aria-hidden>
+                  ↗
+                </span>
               </div>
-            </div>
-            {i === beehub.modules.length - 1 && <div className="hidden w-[8vw] md:block" />}
-          </article>
-        ))}
+              <div className="my-6">
+                <Mini name={m.name} />
+              </div>
+              <motion.h3 layoutId={`mod-title-${m.name}`} className="font-kinetic text-3xl uppercase leading-none" style={{ fontVariationSettings: "'wght' 800, 'wdth' 75" }}>
+                {m.name}
+              </motion.h3>
+            </motion.button>
+          ))}
+        </div>
       </div>
-      {/* Pinned progress */}
-      <div aria-hidden className="absolute bottom-8 left-1/2 hidden h-px w-48 -translate-x-1/2 bg-white/10 md:block">
-        <div data-progress className="h-full origin-left scale-x-0 bg-ember shadow-neon" />
-      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div className="fixed inset-0 z-[140] grid place-items-center bg-fg/25 p-4 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)} data-no-splash>
+            <motion.div
+              layoutId={`mod-${open.name}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mod-dialog-title"
+              className="pane relative w-full max-w-2xl overflow-hidden rounded-4xl !bg-card/95 p-8 sm:p-12"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="label">
+                {open.code} / 0{beehub.modules.length}
+              </span>
+              <motion.h3 layoutId={`mod-title-${open.name}`} id="mod-dialog-title" className="mt-4 font-kinetic text-6xl uppercase leading-none sm:text-7xl" style={{ fontVariationSettings: "'wght' 850, 'wdth' 75" }}>
+                {open.name}
+              </motion.h3>
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                <p className="mt-6 text-xl font-medium leading-snug">{open.blurb}</p>
+                <div className="mt-8 rounded-3xl border border-fg/10 p-6">
+                  <Mini name={open.name} />
+                </div>
+                <p className="mt-6 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider">
+                  <span className="h-2 w-2 rounded-full iris-bg" /> {open.pillar}
+                </p>
+              </motion.div>
+              <button type="button" autoFocus onClick={() => setOpen(null)} aria-label="Close" className="absolute right-6 top-6 grid h-10 w-10 place-items-center rounded-full border border-fg/15 text-lg hover:bg-fg hover:text-bg">
+                ×
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

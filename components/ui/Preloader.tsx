@@ -1,90 +1,55 @@
 'use client';
 /**
- * Preloader: a 0 → 100% counter driven by real asset progress (head.glb) with a
- * time floor and a hard cap, so slow networks never trap the visitor. At 100%
- * "VIGNESH S" scrambles/glitches into place, then the panel wipes away and the
- * hero intro starts (store.introStarted). Styled as an ASCII loader.
+ * Preloader — a giant counter in the kinetic variable font whose weight and
+ * width grow with progress, over the live fluid. Waits for the portrait
+ * texture (time floor 1.4s, hard cap 4s), then lifts away with a curved wipe.
  */
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from '@/lib/animations/gsap';
 import { store } from '@/lib/store';
 import { getLenis } from '@/lib/animations/smoothScroll';
 
-const NAME = 'VIGNESH S';
-const GLYPHS = '!<>-_\\/[]{}—=+*^?#01ABCDEFX';
-const MIN_MS = 1600;
-const MAX_MS = 4200;
+const MIN = 1400;
+const MAX = 4000;
 
 export default function Preloader() {
   const root = useRef<HTMLDivElement>(null);
-  const counter = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
-  const [name, setName] = useState(NAME.replace(/\S/g, '_'));
+  const num = useRef<HTMLSpanElement>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const html = document.documentElement;
     html.style.overflow = 'hidden';
     getLenis()?.stop();
-
     const finish = () => {
       html.style.overflow = '';
       getLenis()?.start();
       store.set({ introStarted: true });
       setDone(true);
     };
-
-    if (reduced) {
-      setName(NAME);
-      gsap.to(root.current, { opacity: 0, duration: 0.4, delay: 0.3, onComplete: finish });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.to(root.current, { opacity: 0, duration: 0.3, delay: 0.2, onComplete: finish });
       return;
     }
-
     const t0 = performance.now();
     let shown = 0;
     let raf = 0;
-    let finished = false;
-
-    const reveal = () => {
-      // Scramble each letter for a few frames, settling left → right.
-      let frame = 0;
-      const scramble = () => {
-        frame++;
-        setName(
-          NAME.split('')
-            .map((ch, i) => (ch === ' ' ? ' ' : frame > 6 + i * 3 ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]))
-            .join(''),
-        );
-        if (frame < 6 + NAME.length * 3) requestAnimationFrame(scramble);
-        else {
-          gsap
-            .timeline({ delay: 0.35, onComplete: finish })
-            .to('[data-preloader-inner]', { opacity: 0, y: -24, duration: 0.45, stagger: 0.05, ease: 'power2.in' })
-            .to(root.current, { clipPath: 'inset(0 0 100% 0)', duration: 0.8, ease: 'expo.inOut' }, '-=0.1');
-        }
-      };
-      scramble();
-    };
-
     const tick = () => {
-      const elapsed = performance.now() - t0;
-      const s = store.get();
-      const timeP = Math.min(1, elapsed / MIN_MS);
-      // Without the portrait we hold at 90% (unless WebGL is unavailable or we hit the cap).
-      const gate = s.portraitReady || s.webgl === 'no' || elapsed > MAX_MS ? 1 : 0.6 + s.loadProgress * 0.3;
-      const target = Math.min(timeP, gate);
-      shown += (target - shown) * 0.12;
-      if (target === 1 && shown > 0.995) shown = 1;
-      const pct = Math.round(shown * 100);
-      if (counter.current) counter.current.textContent = String(pct).padStart(3, '0');
-      if (bar.current) {
-        const filled = Math.round(shown * 24);
-        bar.current.textContent = `[${'▓'.repeat(filled)}${'░'.repeat(24 - filled)}]`;
+      const el = performance.now() - t0;
+      const st = store.get();
+      const gate = st.portraitReady || st.fluid === 'off' || el > MAX ? 1 : 0.88;
+      const target = Math.min(el / MIN, gate);
+      shown += (target - shown) * 0.1;
+      if (target === 1 && shown > 0.996) shown = 1;
+      if (num.current) {
+        num.current.textContent = String(Math.round(shown * 100));
+        num.current.style.fontVariationSettings = `'wght' ${Math.round(200 + shown * 700)}, 'wdth' ${(60 + shown * 80).toFixed(1)}`;
       }
-      if (shown >= 1 && !finished) {
-        finished = true;
-        reveal();
+      if (shown >= 1) {
+        gsap
+          .timeline({ onComplete: finish })
+          .to('[data-pre-fade]', { opacity: 0, y: -20, duration: 0.35, stagger: 0.04 })
+          .to(root.current, { clipPath: 'ellipse(150% 0% at 50% 0%)', duration: 1, ease: 'expo.inOut' }, '-=0.1');
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -97,38 +62,29 @@ export default function Preloader() {
   }, []);
 
   if (done) return null;
-
   return (
     <div
       ref={root}
       role="status"
-      aria-live="polite"
-      aria-label="Loading portfolio"
-      className="fixed inset-0 z-[90] flex flex-col justify-between bg-void p-5 sm:p-10"
-      style={{ clipPath: 'inset(0 0 0% 0)' }}
+      aria-label="Loading"
+      className="fixed inset-0 z-[180] flex flex-col justify-between bg-bg p-5 sm:p-10"
+      style={{ clipPath: 'ellipse(150% 150% at 50% 0%)' }}
     >
-      <div data-preloader-inner className="flex items-start justify-between font-mono text-[10px] uppercase tracking-[0.3em] text-ink-dim sm:text-[11px]">
-        <span>( Portfolio — ’26 )</span>
-        <span className="text-right">Chennai, IN</span>
+      <div data-pre-fade className="flex justify-between label">
+        <span>Vignesh S</span>
+        <span>Portfolio — 2026</span>
       </div>
-
-      <div data-preloader-inner className="flex flex-col items-center gap-6 text-center">
-        <h2 className="glitch font-display text-6xl font-extrabold tracking-[-0.04em] text-paper sm:text-8xl lg:text-9xl" data-text={name} aria-label={NAME}>
-          {name}
-        </h2>
-        <p className="caret font-serif text-2xl italic text-ember sm:text-3xl">still loading…</p>
-      </div>
-
-      <div data-preloader-inner className="flex items-end justify-between gap-6">
-        <p className="font-mono text-[11px] leading-relaxed text-ink-muted sm:text-xs" aria-hidden>
-          <span ref={bar} className="block whitespace-pre text-ember">
-            [░░░░░░░░░░░░░░░░░░░░░░░░]
-          </span>
-          sys.boot → ascii.portrait
+      <div className="flex items-end justify-between gap-4">
+        <p data-pre-fade className="label max-w-[16rem] leading-relaxed">
+          Frontend developer
+          <br />
+          React · Next.js · AI-native
         </p>
-        <span className="font-display text-7xl font-extrabold leading-none tracking-[-0.05em] text-paper sm:text-[9rem]">
-          <span ref={counter}>000</span>
-          <span className="text-ember">%</span>
+        <span data-pre-fade className="font-kinetic leading-[0.8] text-fg" style={{ fontSize: 'clamp(7rem, 30vw, 28rem)' }}>
+          <span ref={num} style={{ fontVariationSettings: `'wght' 200, 'wdth' 60` }}>
+            0
+          </span>
+          <span className="iris-text">%</span>
         </span>
       </div>
     </div>
